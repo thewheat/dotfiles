@@ -1,0 +1,31 @@
+
+ccurl(){ 
+    >&2 echo "curl -sSLD - -o /dev/null $@"
+    curl -sSLD - -o /dev/null $@
+}
+
+ccurl-with-override(){ 
+    local ip_or_domain="$1"
+    shift
+    >&2 echo "curl -sSLD -o /dev/null -X GET --connect-to ::$ip_or_domain: $@"
+    curl -sSLD -o /dev/null -X GET --connect-to ::$ip_or_domain: $@
+}
+
+curl-purge(){
+    >&2 echo "curl -sSLD - -X PURGE $@"
+    curl -sSLD - -X PURGE $@
+}
+
+
+function abuseip()
+{
+    echo "[.ipAddress, .abuseConfidenceScore, .isWhitelisted, .countryName, .countryCode, .isp, .domain, .hostnames]"
+    for ip in $@;do
+      curl -sG https://api.abuseipdb.com/api/v2/check \
+      --data-urlencode "ipAddress=$ip" \
+      -d maxAgeInDays=90 \
+      -d verbose \
+      -H "Key: ${ABUSEIP_API_KEY}" \
+      -H "Accept: application/json" | jq -c ".data | [.ipAddress, .abuseConfidenceScore, .isWhitelisted, .countryName, .countryCode, .isp, .domain, .hostnames, \"https://www.abuseipdb.com/check/$ip\" ] "
+    done;
+}

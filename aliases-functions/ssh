@@ -1,0 +1,32 @@
+check-ssh-agent() {
+        AGENT_COUNT=$(ls /tmp/ssh-*/agent* | wc -l)
+        if [ "$AGENT_COUNT" = "1" ];
+        then
+                SSH_AUTH_SOCK=$(ls /tmp/ssh-*/agent* | head -n 1);
+                export SSH_AUTH_SOCK;
+                SSH_AGENT_PID=$(ps x | grep ssh-agent  | grep -v "grep" | awk '{ print $1 }' | head -n 1);
+                export SSH_AGENT_PID;
+        else
+                ssh-agent-killall
+                ssh-agent-start
+                # ssh-agent-vars
+        fi;
+
+}
+ssh-agent-vars(){
+        echo "SSH_AUTH_SOCK: $SSH_AUTH_SOCK"
+        echo "SSH_AGENT_PID: $SSH_AGENT_PID"
+}
+ssh-agent-start(){
+        echo "Starting agent: eval ``ssh-agent``"
+        eval `ssh-agent`;
+}
+ssh-agent-killall(){
+        rm -rf /tmp/ssh-*
+}
+
+if [ "`uname`" = "Linux" ]; then
+  check-ssh-agent;
+fi;
+
+alias sshi="ssh-add -L"

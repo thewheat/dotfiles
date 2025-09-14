@@ -1,0 +1,34 @@
+alias esrc="vi ~/.zshrc"
+alias ssrc="source ~/.zshrc"
+
+alias to-gif='function to-gif(){ echo "ffmpeg -i \"$1\" -vf "fps=6" -loop 0 \"$2\" "; echo "================================="; ffmpeg -i "$1" -vf "fps=6" -loop 0 "$2" }; to-gif'
+alias wrapoff='tput rmam'
+alias wrapon='tput smam'
+alias scrollon='tput rmcup' # https://askubuntu.com/a/123296
+alias scrollreset='tput reset' # https://askubuntu.com/a/123296
+
+
+###############################################################################
+# General checks
+
+###############################################################################
+# general utilities
+quote () { 
+    local quoted=${1//\'/\'\\\'\'};
+    printf "'%s'" "$quoted"
+}
+
+trim(){
+    echo $1 | sed 's/ *$//g' | sed 's/^ *//g'
+}
+
+function switch-php(){
+	>&2 echo "sudo update-alternatives --config php"
+	sudo update-alternatives --config php
+}
+
+function switch(){
+	>&2 echo "sudo update-alternatives --config $1"
+	sudo update-alternatives --config $1
+}
+

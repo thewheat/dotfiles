@@ -1,0 +1,2 @@
+" multiple undos
+set nocompatible

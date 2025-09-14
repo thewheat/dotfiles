@@ -1,0 +1,116 @@
+
+###############################################################################
+# Certs - check details of certificates on local filesystem
+
+check-cert-domains (){
+    for cert in $@
+	do
+        >&2 echo "#===================================================="
+        >&2 echo "# Domains for $cert..."
+        >&2 echo "   openssl x509 -text -noout -in $cert | grep -Ei 'DNS|CN|Issuer|Validity|Not|Subject Alternative Name|Authority'"
+        >&2 echo ""
+        openssl x509 -text -noout -in $cert | grep -Ei 'DNS|CN|Issuer|Validity|Not|Subject Alternative Name|Authority'
+        >&2 echo ""
+    done    
+    >&2 echo "#===================================================="
+}
+
+check-cert-key-length(){
+    # https://docs.fastly.com/en/guides/setting-up-tls-with-your-own-certificates#uploading-a-private-key-and-certificate
+    # The key file upload tool currently only accepts 256-bit or 384-bit ECDSA keys or 2048-bit RSA keys.
+    >&2 echo "Calculating private key length (should be 2048-bit RSA / 256-bit or 384-bit ECDSA) "
+    >&2 echo "  openssl rsa -in $i -text -noout | head -n2"
+    openssl rsa -in $1 -text -noout | head -n2
+}
+
+check-cert-private-key (){
+    >&2 echo "Check (certificate, private key) pair"
+    >&2 echo "  Certificate file: $1"
+    >&2 echo "  Private key file: $2"
+
+    >&2 echo "Calculating hash...."
+    >&2 echo "  openssl x509 -noout -modulus -in $1 | openssl md5"
+    >&2 echo "  openssl  rsa -noout -modulus -in $2 | openssl md5"
+
+    local cert_hash=$(openssl x509 -noout -modulus -in $1 | openssl md5)
+    local key_hash=$(openssl rsa -noout -modulus -in $2 | openssl md5)
+
+    >&2 echo "  Certificate hash: $cert_hash"
+    >&2 echo "  Private key hash: $key_hash"
+    if [ "$cert_hash" = "$key_hash" ];
+    then
+        >&2 echo "  ✅ MATCH"
+    else
+        >&2 echo "  ❌ No match"
+    fi
+
+    check-cert-key-length $2
+}
+
+check-cert-hash(){
+    openssl x509 -noout -modulus -in $1 | openssl md5
+}
+
+check-cert-private-key-hash(){
+    openssl rsa -noout -modulus -in $1 | openssl md5
+}
+
+
+###############################################################################
+# SSL - check website SSL based on domain names
+
+check-ssl-nmap (){
+	for domain in $@
+	do
+        >&2 echo "#===================================================="
+        >&2 echo "# SSL for $domain..."
+        >&2 echo "nmap -p 443 --script ssl-cert $domain"
+        >&2 echo ""
+        nmap -p 443 --script ssl-cert $domain
+        >&2 echo ""
+    done
+    >&2 echo "#===================================================="
+}
+
+check-ssl-dates(){
+	for url in $@
+	do
+        >&2 echo "#===================================================="
+        >&2 echo "# Check SSL dates $url"
+        >&2 echo "echo '  ' | openssl s_client -showcerts -connect $url:443 2>/dev/null |  openssl x509 -noout -dates"
+        >&2 echo '  ' | openssl s_client -showcerts -connect $url:443 2>/dev/null |  openssl x509 -noout -dates 
+        >&2 echo ""
+    done    
+    >&2 echo "#===================================================="
+}
+
+check-ssl-curl(){
+    >&2 echo "curl -svko /dev/null $1"
+    >&2 echo ""
+    curl -svko /dev/null $1
+}
+
+function check-ssl()
+{
+	for domain in $@;do
+        >&2 echo "#===================================================="
+		>&2 echo "# Check SSL - $domain "
+		>&2 echo "openssl s_client -servername $domain -connect $domain:443 </dev/null 2>/dev/null | openssl x509 -text | grep -Ei \"Issuer:|Validity|Not Before|Not After|CN=|Subject Alternative|DNS\""
+		openssl s_client -servername $domain -connect $domain:443 </dev/null 2>/dev/null | openssl x509 -text | grep -Ei "Issuer:|Validity|Not Before|Not After|CN=|Subject Alternative|DNS"
+		>&2 echo ""
+	done
+    >&2 echo "#===================================================="
+}
+
+check-ssl-with-override(){
+	domain=$2
+	origin=$1
+	>&2 echo "#===================================================="
+	>&2 echo "# Check SSL for $domain at origin $origin"
+	>&2 echo "echo '' | openssl s_client -showcerts -connect $origin:443 --servername $domain 2>/dev/null | openssl x509 -inform pem -noout -text | grep -iE 'DNS|CN|Issuer|Validity|Not|Subject Alternative Name|Authority'"
+	>&2 echo ""
+	>&2 echo '' | openssl s_client -showcerts -connect $origin:443 --servername $domain 2>/dev/null | openssl x509 -inform pem -noout -text | grep -iE 'DNS|CN|Issuer|Validity|Not|Subject Alternative Name|Authority'
+	>&2 echo ""
+	>&2 echo "#===================================================="
+}
+     

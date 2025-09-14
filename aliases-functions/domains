@@ -1,0 +1,52 @@
+###############################################################################
+# DNS / ACME
+
+
+ACME_CHALLENG_PREFIX="_acme-challenge"
+
+alias digsa='function digsa(){ dig +short $ACME_CHALLENG_PREFIX.$1 }; digsa'
+alias digsc='function digsc(){ dig +short cname $1 }; digsc'
+alias digsac='function digsac(){ dig +short cname $ACME_CHALLENG_PREFIX.$1 }; digsac'
+
+acme-challenge-value-for-domain(){
+    DOMAIN="$1" 
+    python3 -c 'import base64,hashlib,os; m = hashlib.sha256(); m.update(bytes(os.environ["DOMAIN"], "utf-8")); print("%s" % (base64.b32encode(m.digest()).decode("utf-8").rstrip("=").lower()))'
+}
+
+check-domains(){
+	for domain in $@
+	do
+        local domain="$1"
+        local acme_actual=$(dig +short cname _acme-challenge.$domain)
+		local acme_expected=$(acme-challenge-value-for-domain $domain)
+
+        >&2 echo "#===================================================="
+        >&2 echo "# Checking domain: $domain"
+        >&2 echo ""
+        >&2 echo "+-----------+"
+        >&2 echo "| DNS check |"
+        >&2 echo "+-----------+"
+        >&2 echo "dig +short $domain"
+        >&2 echo "  $(dig +short $domain)"
+        >&2 echo "dig +short cname $domain"
+        >&2 echo "  $(dig +short cname $domain)"
+        >&2 echo "+----------------------+"
+        >&2 echo "| ACME Challenge check |"
+        >&2 echo "+----------------------+"
+        >&2 echo "dig +short _acme-challenge.$domain"
+        >&2 echo "  $(dig +short _acme-challenge.$domain)"
+        >&2 echo "dig +short cname _acme-challenge.$domain"
+        >&2 echo ""
+        >&2 echo "Actual : ${acme_actual}"
+        >&2 echo "Expects: ${acme_expected}"
+
+        if [ "$acme_actual" = "$acme_expected" ];
+        then
+            >&2 echo "  ✅ ACME MATCH"
+        else
+            >&2 echo "  ❌ ACME No match"
+        fi
+        >&2 echo "  _acme-challenge.$domain CNAME $acme_expected"
+        >&2 echo ""        
+	done
+}

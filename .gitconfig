@@ -1,0 +1,6 @@
+[push]
+	default = current
+[init]
+	defaultBranch = main
+[core]
+	editor = vi
